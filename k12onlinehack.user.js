@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         K12Online Examination Hack (cho bài kiểm tra)
 // @namespace    https://github.com/HiennNek/K12Online-Hack
-// @version      1.0.8
+// @version      1.0.9
 // @description  Tìm đáp án bài kiểm tra K12Online
 // @author       HiennNek
 // @license      PolyForm Noncommercial License 1.0.0
@@ -196,6 +196,15 @@
         return 'unknown';
     }
 
+    // Show the exam's own letter (A, B, C, D) the way the app does. Web payloads
+    // often already carry it in the text ("B. 4"), so only add it when missing.
+    function optionLabel(i, value) {
+        const label = labelUpper(i);
+        const text = txt(value);
+        if (!text || text.toUpperCase() === label) return label;
+        return /^[A-Z]\s*[.):]/.test(text) ? text : `${label}. ${text}`;
+    }
+
     // Reading exams group a passage with its sub-questions: the group's `choices`
     // are the questions themselves, each with {answerTitle, options[], answer}.
     function isGroup(item) {
@@ -208,7 +217,7 @@
     function describeChild(item) {
         const key = txt(item.answer);
         const options = item.options.map((o, i) => ({
-            label: `${labelUpper(i)}. ${txt(o.title)}`,
+            label: optionLabel(i, o.title),
             marked: String(o.answerCode) === key,
         }));
         const marked = options.filter((o) => o.marked).map((o) => o.label);
@@ -244,7 +253,7 @@
 
         if (kind === 'choice') {
             out.options = choiceEntries(item.choices).map((e, i) => ({
-                label: txt(e.value.answerTitle) || labelUpper(i),
+                label: optionLabel(i, e.value.answerTitle),
                 marked: markedPoint(e.value.point),
             }));
             const marked = out.options.filter((o) => o.marked).map((o) => o.label);
