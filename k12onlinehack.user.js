@@ -1046,6 +1046,7 @@
       overflow-wrap: anywhere;
     }
     .opts { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-2); }
+    .opts.col { flex-direction: column; align-items: stretch; }
     .opt {
       display: inline-flex; align-items: center; gap: var(--sp-1);
       padding: var(--sp-2);
@@ -1302,7 +1303,11 @@
                 else if (act === 'scan') { closeMenu(); scanAndRender(); }
                 else if (act === 'test') { closeMenu(); showTest(); }
                 else if (act === 'theme') setTheme(theme === 'light' ? 'dark' : 'light');
-                else if (act === 'min') root.querySelector('.panel').classList.toggle('min');
+                else if (act === 'min') {
+                    const panel = root.querySelector('.panel');
+                    panel.classList.toggle('min');
+                    if (!panel.classList.contains('min')) layoutOpts(root.querySelector('.body'));
+                }
                 else if (act === 'close') {
                     closeMenu();
                     host.remove();
@@ -1383,8 +1388,9 @@
         root.querySelector('.panel').classList.remove('testing');
 
         try {
-            root.querySelector('.body').innerHTML =
-                reportHtml(buildReport(document.documentElement.outerHTML));
+            const body = root.querySelector('.body');
+            body.innerHTML = reportHtml(buildReport(document.documentElement.outerHTML));
+            layoutOpts(body);
         } catch (e) {
             root.querySelector('.body').innerHTML =
                 `<div class="empty"><b>Không tìm thấy dữ liệu bài kiểm tra trên trang</b><br>${esc(e.message)}`
@@ -1490,15 +1496,31 @@
             result.className = 'result';
             result.innerHTML = reportHtml(report);
             body.appendChild(result);
+            layoutOpts(result);
         } catch (e) {
             say(e && e.message ? e.message : String(e), true);
         }
     }
 
+    // One row if every choice fits, otherwise a single column (never row + column).
+    function layoutOpts(container) {
+        container.querySelectorAll('.opts').forEach((box) => {
+            const items = box.children;
+            if (items.length < 2 || !box.getClientRects().length) return;
+            box.classList.remove('col'); // measure the row layout, not a previous column
+            const last = items[items.length - 1];
+            if (items[0].getBoundingClientRect().top !== last.getBoundingClientRect().top) {
+                box.classList.add('col');
+            }
+        });
+    }
+
     function renderReport(report) {
         const root = ensurePanel();
         root.querySelector('.panel').classList.remove('testing');
-        root.querySelector('.body').innerHTML = reportHtml(report);
+        const body = root.querySelector('.body');
+        body.innerHTML = reportHtml(report);
+        layoutOpts(body);
     }
 
 
@@ -1584,6 +1606,12 @@
 
         return true;
     }
+
+    // Panel width shrinks on small screens: re-check row vs column.
+    window.addEventListener('resize', () => {
+        const host = document.getElementById(HOST_ID);
+        if (host) layoutOpts(host.__shadowRoot.querySelector('.body'));
+    });
 
     // Ctrl + Shift + U to open the menu
     window.addEventListener(
