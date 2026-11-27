@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         K12Online Examination Hack (cho bài kiểm tra)
 // @namespace    https://github.com/HiennNek/K12Online-Hack
-// @version      1.0.6
+// @version      1.0.7
 // @description  Tìm đáp án bài kiểm tra K12Online
 // @author       HiennNek
 // @license      PolyForm Noncommercial License 1.0.0
