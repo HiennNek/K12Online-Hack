@@ -29,7 +29,7 @@
 > #### Nếu icon này xuất hiện, tức K12Online Hack đang hoạt động.
 
 > [!IMPORTANT]
-> #### Nếu như icon đó không xuất hiện, hãy bật tình năng này trên Chrome (cũng như các trình duyệt dựa nhân Chromium):
+> #### Nếu như icon đó không xuất hiện, hãy bật tính năng này trên Chrome (cũng như các trình duyệt dựa nhân Chromium):
 > #### 1. Vào menu extension trên trình duyệt hoặc `chrome://extensions`
 > #### 2. Tìm Tampermonkey và bấm vào `Details`
 > <img width="400" alt="image" src="https://github.com/user-attachments/assets/ea51af08-0b2c-4253-a8f8-fe65ff5023f8" />
