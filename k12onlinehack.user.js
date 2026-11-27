@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         K12Online Examination Hack (cho bài kiểm tra)
 // @namespace    https://github.com/HiennNek/K12Online-Hack
-// @version      1.0.7
+// @version      1.0.8
 // @description  Tìm đáp án bài kiểm tra K12Online
 // @author       HiennNek
 // @license      PolyForm Noncommercial License 1.0.0
@@ -319,7 +319,7 @@
     function buildReport(html) {
         const found = extractItems(html);
         if (!found) {
-            throw new Error('Không tìm thấy nội dung bài kiểm tra trong URL này.');
+            throw new Error('Không tìm thấy dữ liệu bài kiểm tra trong URL này.');
         }
 
         const items = found.items;
@@ -1393,7 +1393,7 @@
             layoutOpts(body);
         } catch (e) {
             root.querySelector('.body').innerHTML =
-                `<div class="empty"><b>Không tìm thấy dữ liệu bài kiểm tra trên trang</b><br>${esc(e.message)}`
+                `<div class="empty"><b>Không tìm thấy nội dung</b><br>${esc(e.message)}`
         }
     }
 
