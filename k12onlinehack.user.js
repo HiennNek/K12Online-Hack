@@ -624,6 +624,7 @@
     const FAB_ID = 'y' + RID();
     const FONT_ID = 'lms-payload-reader-font';
     const THEME_ATTR = 'data-' + RID();
+    const RGB_ATTR = 'data-' + RID();
     const HUE_KEY = 'hue';
     const THEME_KEY = 'theme';
 
@@ -704,6 +705,12 @@
 
     }
 
+    let rgb = false;
+    let rgbHue = 0;
+    let rgbRaf = 0;
+    let rgbLast = 0;
+    let rgbHold = false;
+
     function themeCss() {
         const block = (mode) =>
             Object.entries(SCHEME[mode])
@@ -729,12 +736,21 @@
 
     function paint() {
         const fabHost = document.getElementById(FAB_ID);
-        if (fabHost) fabHost.setAttribute(THEME_ATTR, theme);
+        if (fabHost) {
+            fabHost.setAttribute(THEME_ATTR, theme);
+            fabHost.__shadowRoot.querySelector('#theme').textContent = themeCss();
+            fabHost.style.setProperty('--hue', hue);
+            if (rgb) fabHost.setAttribute(RGB_ATTR, '');
+            else fabHost.removeAttribute(RGB_ATTR);
+        }
 
         const host = document.getElementById(HOST_ID);
         if (!host) return;
 
         host.setAttribute(THEME_ATTR, theme);
+        host.style.setProperty('--hue', hue);
+        if (rgb) host.setAttribute(RGB_ATTR, '');
+        else host.removeAttribute(RGB_ATTR);
         const root = host.__shadowRoot;
         root.querySelector('#theme').textContent = themeCss();
 
@@ -756,6 +772,36 @@
         theme = next;
         paint();
         save(THEME_KEY, theme);
+    }
+
+    function rgbTick(now) {
+        if (!rgb) return;
+
+        if (rgbHold) rgbHue = hue;
+        else {
+            if (rgbLast) rgbHue = (rgbHue + Math.min(now - rgbLast, 100) * 0.1) % 360;
+            setHue(rgbHue, false);
+        }
+
+        rgbLast = now;
+        rgbRaf = requestAnimationFrame(rgbTick);
+    }
+
+    function setRgb(on) {
+        if (on === rgb) return;
+
+        rgb = on;
+        cancelAnimationFrame(rgbRaf);
+
+        if (rgb) {
+            rgbHue = hue;
+            rgbLast = 0;
+            rgbRaf = requestAnimationFrame(rgbTick);
+        } else {
+            save(HUE_KEY, hue);
+        }
+
+        paint();
     }
 
     // Shape, spacing, type and motion tokens
@@ -838,6 +884,7 @@
     .fab:hover { box-shadow: var(--md-sys-elevation-4); }
     .fab:active { transform: scale(.94); }
     .fab:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 3px; }
+    :host([${RGB_ATTR}]) .fab { box-shadow: var(--md-sys-elevation-3), 0 0 18px oklch(.65 .18 var(--hue, 265)); }
     @keyframes fab-in { from { opacity: 0; transform: scale(.6); } }
     @media (prefers-reduced-motion: reduce) { .fab { transition: none; animation: none; } }
   `;
@@ -982,6 +1029,17 @@
       transform: rotate(calc(var(--hue) * 1deg)) translateY(-41px);
       pointer-events: none;
     }
+    :host([${RGB_ATTR}]) .panel {
+      box-shadow: var(--md-sys-elevation-3),
+                  0 0 0 1px oklch(.65 .16 var(--hue, 265)),
+                  0 10px 34px oklch(.60 .18 var(--hue, 265) / .45);
+    }
+    :host([${RGB_ATTR}]) .wheel {
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent),
+                  0 0 18px oklch(.70 .18 var(--hue, 265));
+      animation: rgb-glow 1.8s ease-in-out infinite;
+    }
+    @keyframes rgb-glow { 50% { filter: brightness(1.18) saturate(1.25); } }
 
     .theme-btn {
       position: absolute; right: var(--sp-3); bottom: var(--sp-3);
@@ -1340,30 +1398,69 @@
 
         const wheel = root.querySelector('.wheel');
         let dragging = false;
+        let takeover = false;
+        let lastAngle = null;
+        let spin = 0;
 
         const pick = (e) => {
             const rect = wheel.getBoundingClientRect();
             const x = e.clientX - (rect.left + rect.width / 2);
             const y = e.clientY - (rect.top + rect.height / 2);
-            setHue((Math.atan2(y, x) * 180) / Math.PI + 90, false);
+            const angle = (Math.atan2(y, x) * 180) / Math.PI + 90;
+
+            if (lastAngle !== null) {
+                let delta = angle - lastAngle;
+                if (delta > 180) delta -= 360;
+                else if (delta < -180) delta += 360;
+                spin += delta;
+            }
+            lastAngle = angle;
+
+            if (!takeover) setHue(angle, false);
+
+            if (Math.abs(Math.round(spin)) >= 720) {
+                spin = 0;
+                setRgb(!rgb);
+                takeover = rgb;
+                rgbHold = false;
+            }
+        };
+
+        const release = () => {
+            dragging = false;
+            takeover = false;
+            rgbHold = false;
+            lastAngle = null;
+            save(HUE_KEY, hue);
         };
 
         wheel.addEventListener('pointerdown', (e) => {
             dragging = true;
+            takeover = false;
+            rgbHold = rgb;
+            lastAngle = null;
             wheel.setPointerCapture(e.pointerId);
             pick(e);
             e.preventDefault();
         });
         wheel.addEventListener('pointermove', (e) => { if (dragging) pick(e); });
-        wheel.addEventListener('pointerup', () => { dragging = false; save(HUE_KEY, hue); });
-        wheel.addEventListener('pointercancel', () => { dragging = false; save(HUE_KEY, hue); });
+        wheel.addEventListener('pointerup', release);
+        wheel.addEventListener('pointercancel', release);
 
         wheel.addEventListener('keydown', (e) => {
             const step = e.shiftKey ? 15 : 5;
+            let delta = 0;
 
-            if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') setHue(hue - step, true);
-            else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') setHue(hue + step, true);
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') delta = -step;
+            else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') delta = step;
             else return;
+
+            spin += delta;
+            if (Math.abs(Math.round(spin)) >= 720) {
+                spin = 0;
+                setRgb(!rgb);
+            }
+            if (!rgb) setHue(hue + delta, true);
 
             e.preventDefault();
         });
@@ -1380,8 +1477,10 @@
         host.style.cssText = 'position:fixed;right:24px;bottom:24px;z-index:2147483647;';
 
         const root = host.attachShadow({ mode: 'open' });
-        root.innerHTML = `<style>${TOKENS}${themeCss()}${FAB_CSS}</style>
+        root.innerHTML = `<style>${TOKENS}${FAB_CSS}</style><style id="theme">${themeCss()}</style>
       <button class="fab" type="button" title="Mở K12Online Hack" aria-label="Mở K12Online Hack">K12</button>`;
+
+        host.__shadowRoot = root;
 
         root.querySelector('.fab').addEventListener('click', () => {
             host.remove();
