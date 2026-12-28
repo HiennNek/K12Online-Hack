@@ -772,7 +772,7 @@
 
         if (rgbHold) rgbHue = hue;
         else {
-            if (rgbLast) rgbHue = (rgbHue + Math.min(now - rgbLast, 100) * 0.25) % 360;
+            if (rgbLast) rgbHue = (rgbHue + Math.min(now - rgbLast, 100) * 0.5) % 360;
             setHue(rgbHue, false);
         }
 
@@ -1006,7 +1006,6 @@
         conic-gradient(from 0deg,
           oklch(.70 .16 0), oklch(.70 .16 60), oklch(.70 .16 120),
           oklch(.70 .16 180), oklch(.70 .16 240), oklch(.70 .16 300), oklch(.70 .16 360));
-      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
       cursor: crosshair;
       touch-action: none;
     }
