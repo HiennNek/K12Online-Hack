@@ -624,7 +624,6 @@
     const FAB_ID = 'y' + RID();
     const FONT_ID = 'lms-payload-reader-font';
     const THEME_ATTR = 'data-' + RID();
-    const RGB_ATTR = 'data-' + RID();
     const HUE_KEY = 'hue';
     const THEME_KEY = 'theme';
 
@@ -739,18 +738,12 @@
         if (fabHost) {
             fabHost.setAttribute(THEME_ATTR, theme);
             fabHost.__shadowRoot.querySelector('#theme').textContent = themeCss();
-            fabHost.style.setProperty('--hue', hue);
-            if (rgb) fabHost.setAttribute(RGB_ATTR, '');
-            else fabHost.removeAttribute(RGB_ATTR);
         }
 
         const host = document.getElementById(HOST_ID);
         if (!host) return;
 
         host.setAttribute(THEME_ATTR, theme);
-        host.style.setProperty('--hue', hue);
-        if (rgb) host.setAttribute(RGB_ATTR, '');
-        else host.removeAttribute(RGB_ATTR);
         const root = host.__shadowRoot;
         root.querySelector('#theme').textContent = themeCss();
 
@@ -779,7 +772,7 @@
 
         if (rgbHold) rgbHue = hue;
         else {
-            if (rgbLast) rgbHue = (rgbHue + Math.min(now - rgbLast, 100) * 0.1) % 360;
+            if (rgbLast) rgbHue = (rgbHue + Math.min(now - rgbLast, 100) * 0.25) % 360;
             setHue(rgbHue, false);
         }
 
@@ -884,7 +877,6 @@
     .fab:hover { box-shadow: var(--md-sys-elevation-4); }
     .fab:active { transform: scale(.94); }
     .fab:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 3px; }
-    :host([${RGB_ATTR}]) .fab { box-shadow: var(--md-sys-elevation-3), 0 0 18px oklch(.65 .18 var(--hue, 265)); }
     @keyframes fab-in { from { opacity: 0; transform: scale(.6); } }
     @media (prefers-reduced-motion: reduce) { .fab { transition: none; animation: none; } }
   `;
@@ -1029,18 +1021,6 @@
       transform: rotate(calc(var(--hue) * 1deg)) translateY(-41px);
       pointer-events: none;
     }
-    :host([${RGB_ATTR}]) .panel {
-      box-shadow: var(--md-sys-elevation-3),
-                  0 0 0 1px oklch(.65 .16 var(--hue, 265)),
-                  0 10px 34px oklch(.60 .18 var(--hue, 265) / .45);
-    }
-    :host([${RGB_ATTR}]) .wheel {
-      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent),
-                  0 0 18px oklch(.70 .18 var(--hue, 265));
-      animation: rgb-glow 1.8s ease-in-out infinite;
-    }
-    @keyframes rgb-glow { 50% { filter: brightness(1.18) saturate(1.25); } }
-
     .theme-btn {
       position: absolute; right: var(--sp-3); bottom: var(--sp-3);
       width: 34px; height: 34px; padding: 0;
